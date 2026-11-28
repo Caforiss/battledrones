@@ -20,6 +20,8 @@ import { appUpdate, mountUpdatePill } from "./ui/update";
 import { scrollCue } from "./ui/hscroll";
 import { showReplayPicker } from "./ui/replay-picker";
 import { openMapPreview } from "./ui/map-preview";
+import { relayAccepts } from "./net/relay-origin";
+import { ONLINE_OFF_TAG, onlineOffHtml } from "./ui/online-off";
 // (types only: the sound duel's code is a lazily loaded chunk, reached through loadDuel() alone)
 import type * as DuelLobby from "./versus/lobby";
 import type { VersusFeed } from "./versus/feed";
@@ -265,10 +267,14 @@ function showMenu(linkedMap?: string | null): void {
   const duelRematch = token === DUEL_REMATCH;
   const duelOnlineRematch = duelRematch && onlineRematch();
   if (duelRematch && !duelPractice && !duelOnlineRematch) sfx.linkMode = true;
+  // a copy of the game the relay doesn't serve (a fork's site, a dev server: net/relay-origin.ts): its online
+  // buttons and invite links say so (ui/online-off.ts) and open no lobby, which could only end in the relay's error
+  const onlineOff = !relayAccepts(location.origin);
+  const invitedOff = onlineOff && !duelRematch && !!(inviteCode() || ffaInvite());
   // an online duel's invite link (not over a rematch, which has its own room)
-  const invite = duelRematch ? null : inviteCode();
+  const invite = duelRematch || onlineOff ? null : inviteCode();
   // a four-player battle's invite link, or the host's rematch (its new lobby, with the same code)
-  const ffaJoin = duelRematch ? null : ffaInvite();
+  const ffaJoin = duelRematch || onlineOff ? null : ffaInvite();
   const ffaRematch = token === FFA_REMATCH;
   // ?map=<id> (a shared random map, or any built-in): preselect it and keep it as the pick
   if (linkedMap && isKnownMapId(linkedMap)) {
@@ -402,12 +408,17 @@ function showMenu(linkedMap?: string | null): void {
   /** A lobby is open, or still saying the end after a Cancel past GO (up to 2 s): no second Duel or Rematch tap until it lets go. */
   let duelLive = false;
   const syncDuelBtn = () => {
-    const on = duelLoaded && !duelLive;
     for (const b of [duelBtn, onlineBtn]) {
+      // (an online button that only explains needs no chunk)
+      const on = !duelLive && (duelLoaded || (b === onlineBtn && onlineOff));
       b.disabled = !on;
       b.style.opacity = on ? "" : "0.6";
     }
   };
+  onlineBtn.classList.toggle("unavail", onlineOff);
+  /** Why this copy can't play online, and what it can do (`invited`: an invite link asked, not a tap). */
+  const showOnlineOff = (invited = false) =>
+    openSheet(menu, "onlineoff", onlineOffHtml({ host: location.host, sound: duelable, four: mapById(shownMap()).players === 4, invited }));
   // (every browser can duel online: the chunk always loads)
   {
     syncDuelBtn();
@@ -557,6 +568,7 @@ function showMenu(linkedMap?: string | null): void {
     // a four-player map: no sound duel (two phones only), and online seats up to four
     duelBtn.hidden = !duelable || four;
     onlineBtn.textContent = four ? "🌐 Battle friends online (up to 4)" : "🌐 Duel a friend online";
+    if (onlineOff) onlineBtn.insertAdjacentHTML("beforeend", `<small>${ONLINE_OFF_TAG}</small>`);
     const best = menu.querySelector<HTMLElement>("#lsbest")!;
     best.hidden = !survival;
     if (survival) {
@@ -798,6 +810,10 @@ function showMenu(linkedMap?: string | null): void {
     else if (duelBroken) duelUpdate();
   });
   onlineBtn.addEventListener("click", () => {
+    if (onlineOff) {
+      sfx.play("click", 0.5);
+      return void showOnlineOff();
+    }
     if (mapById(shownMap()).players === 4) return openFfaHost();
     if (duel) duelTap(duel, false, { seat: "host" });
     else if (duelBroken) duelUpdate();
@@ -846,6 +862,11 @@ function showMenu(linkedMap?: string | null): void {
       if (plan && isKnownMapId(plan.map) && plan.difficulty in DIFFICULTY)
         openFfaHost({ code: plan.code, map: plan.map, mutators: plan.mutators as MutatorId[], difficulty: plan.difficulty as Difficulty });
     }, ffaFailed);
+  // an invite link on a copy that can't play online: the reason, and the link is used up
+  if (invitedOff) {
+    history.replaceState(history.state, "", location.pathname + location.search);
+    showOnlineOff(true);
+  }
   // an online duel's invite link: one button, whose tap joins the friend's room
   if (invite) {
     const scr = (rematchScreen = document.createElement("div"));
