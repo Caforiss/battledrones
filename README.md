@@ -1,5 +1,9 @@
 # Battle Drones
 
+> **This is a fork** of [simonw/battledrones](https://github.com/simonw/battledrones), under the same Apache-2.0 [LICENSE](LICENSE). It is published at **<https://caforiss.github.io/battledrones/>** and deploys itself from `main`.
+>
+> What this fork changes: online play can't work on this copy, because the relay accepts only the original site (`ORIGIN` in `relay/server.py`). So here the online buttons and invite links say that, and what still works, without opening a lobby (`src/net/relay-origin.ts`, `src/ui/online-off.ts`). The sound duel and everything against the AI are unchanged. The fork publishes the current game only: it has no version tags, so `npm run build:pages` builds none of the older versions.
+
 Battle Drones is a mobile-friendly real-time strategy (RTS) game inspired by Command & Conquer: two armies of drones — flying and ground-based — battle for territory and resources.
 
 Read [Battle Drones—a vibe coded RTS with audio-based multiplayer](https://simonwillison.net/2026/Oct/20/battledrones/) for background details on this project and how it was built.

@@ -1,0 +1,51 @@
+/* Online play on a copy of the game the relay doesn't serve (ui/online-off.ts). */
+
+/* the menu's online button: still there, plainly not on offer, and a tap away from why */
+.menu .row .cta.alt.unavail {
+  color: var(--dim);
+  border-style: dashed;
+}
+.menu .row .cta.alt.unavail small {
+  display: block;
+  margin-top: 3px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.2;
+  color: var(--gold);
+}
+
+/* the sheet */
+.onlineoff .oo-invite {
+  color: #ffb3a8;
+  font-weight: 700;
+}
+.onlineoff .oo-lbl {
+  margin: 12px 0 4px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.onlineoff .oo-list {
+  margin: 0;
+  padding-left: 20px;
+  color: #c3cde0;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.onlineoff .oo-list li + li {
+  margin-top: 6px;
+}
+.onlineoff .oo-list b {
+  color: var(--text);
+}
+/* (the way to the original game is a link dressed as the sheet's other buttons) */
+.onlineoff .sh-actions a.cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  text-decoration: none;
+}
